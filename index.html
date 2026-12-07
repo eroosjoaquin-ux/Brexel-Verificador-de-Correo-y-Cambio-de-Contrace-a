@@ -429,13 +429,15 @@
   }
 
   // ─── VERIFICACIÓN DE EMAIL (desde GAS link) ──────────────────────
-  async function procesarVerificacion(email) {
+  async function procesarVerificacion(token) {
     try {
-      const { error } = await sb.from('verificaciones_email').upsert(
-        { email: email.toLowerCase(), verificado: true, updated_at: new Date().toISOString() },
-        { onConflict: 'email' }
-      );
-      if (error) throw error;
+      const r = await fetch(SUPABASE_URL + '/api/email/confirmar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+        body: JSON.stringify({ t: token })
+      });
+      const d = await r.json();
+      if (!d.success) throw new Error(d.error || 'No se pudo confirmar el email.');
       show('screen-verify-ok');
     } catch (err) {
       showError('No se pudo confirmar el email.<br><small>' + err.message + '</small>');
@@ -547,9 +549,9 @@
     }
 
     // CASO 2: El GAS manda el link de verificación con query params
-    // URL: https://tuapp.vercel.app/?action=verify&email=xxx@xxx.com
-    if (query.action === 'verify' && query.email) {
-      await procesarVerificacion(query.email);
+    // URL: https://tuapp.netlify.app/?action=verify&t=CODIGO
+    if (query.action === 'verify' && query.t) {
+      await procesarVerificacion(query.t);
       return;
     }
 
